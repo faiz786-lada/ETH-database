@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase Database Manager</title>
+    <!-- Import Firebase modules -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+        import { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
+
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCzCp_EGGmSolCSy8iQNrQAE-vGO8vTKIo",
+            authDomain: "education-toppers-hub-4d045.firebaseapp.com",
+            databaseURL: "https://education-toppers-hub-4d045-default-rtdb.firebaseio.com",
+            projectId: "education-toppers-hub-4d045",
+            storageBucket: "education-toppers-hub-4d045.firebasestorage.app",
+            messagingSenderId: "1065320525597",
+            appId: "1:1065320525597:web:ca166ff0d6e257492f3bf4",
+            measurementId: "G-QTF6FHGEFZ"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        window.firestoreDB = db;
+        console.log("Firestore connected");
+    </script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        :root {
+            --primary: #3498db;
+            --secondary: #2c3e50;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px 12px 0 0;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            color: var(--secondary);
+            font-size: 28px;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .sidebar {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+        }
+        
+        .sidebar h3 {
+            color: var(--secondary);
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .data-list {
+            list-style: none;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .data-list li {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            background: var(--light);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .data-list li:hover {
+            background: #d6dbdf;
+        }
+        
+        .data-list li.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .data-actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .data-actions button {
+            padding: 4px 8px;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        
+        .content-area {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .content-header h2 {
+            color: var(--secondary);
+        }
+        
+        .data-display {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .data-item {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .data-item:last-child {
+            border-bottom: none;
+        }
+        
+        .data-key {
+            font-weight: 600;
+            color: var(--secondary);
+            margin-bottom: 5px;
+        }
+        
+        .data-value {
+            color: #34495e;
+            white-space: pre-wrap;
+            font-family: monospace;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            border-left: 3px solid var(--primary);
+        }
+        
+        .form-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--secondary);
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+        
+        textarea.form-control {
+            min-height: 120px;
+            resize: vertical;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .modal-header h3 {
+            color: var(--secondary);
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #7f8c8d;
+        }
+        
+        .close-btn:hover {
+            color: var(--danger);
+        }
+        
+        .message {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .welcome-screen {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .welcome-screen h2 {
+            color: var(--secondary);
+            margin-bottom: 20px;
+        }
+        
+        .welcome-screen p {
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 15px;
+            color: white;
+            margin-top: 20px;
+        }
+        
+        .status-bar {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .status-connected {
+            color: var(--success);
+            font-weight: 600;
+        }
+        
+        .status-disconnected {
+            color: var(--danger);
+            font-weight: 600;
+        }
+        
+        .login-modal {
+            display: flex;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .login-content {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        
+        .login-header h2 {
+            color: var(--secondary);
+            margin-bottom: 10px;
+        }
+        
+        .login-header p {
+            color: #7f8c8d;
+        }
+        
+        .doc-count {
+            background: var(--primary);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .header-actions {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Modal -->
+    <div class="login-modal" id="loginModal">
+        <div class="login-content">
+            <div class="login-header">
+                <h2>Firebase Database Manager</h2>
+                <p>Please login to access the database</p>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" class="form-control" placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control" placeholder="Enter your password" required>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div class="container" id="appContainer" style="display: none;">
+        <div class="header">
+            <h1>Firebase Database Manager</h1>
+            <div class="header-actions">
+                <button class="btn btn-primary" id="addDataBtn">+ Add New Data</button>
+                <button class="btn btn-warning" id="refreshBtn">↻ Refresh</button>
+                <button class="btn btn-danger" id="logoutBtn">Logout</button>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <span>Database Status: <span id="dbStatus" class="status-connected">Connected to Firestore</span></span>
+            <span>Project: education-toppers-hub-4d045</span>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <h3>Collections</h3>
+                <ul class="data-list" id="collectionList">
+                    <li>Loading collections...</li>
+                </ul>
+            </div>
+
+            <div class="content-area">
+                <div class="content-header">
+                    <h2 id="selectedTitle">Select a collection to view documents</h2>
+                    <div class="data-actions">
+                        <button class="btn btn-primary" id="editDataBtn" style="display: none;">Edit</button>
+                        <button class="btn btn-danger" id="deleteDataBtn" style="display: none;">Delete</button>
+                    </div>
+                </div>
+                <div class="data-display" id="dataDisplay">
+                    <div class="welcome-screen">
+                        <h2>Welcome to Firebase Database Manager</h2>
+                        <p>This tool allows you to manage your Firestore Database.</p>
+                        <p>Select a collection from the sidebar to view its documents.</p>
+                        <p style="margin-top:20px; color:var(--primary);">Available collections: forum_posts, notices, posters, student_queries, videos</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Document Modal -->
+    <div class="modal" id="dataModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Add New Document</h3>
+                <button class="close-btn" id="closeModalBtn">&times;</button>
+            </div>
+            <form id="dataForm">
+                <div class="form-group">
+                    <label for="collectionName">Collection Name</label>
+                    <select id="collectionName" class="form-control" required>
+                        <option value="">Select collection...</option>
+                        <option value="forum_posts">forum_posts</option>
+                        <option value="notices">notices</option>
+                        <option value="posters">posters</option>
+                        <option value="student_queries">student_queries</option>
+                        <option value="videos">videos</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="documentId">Document ID (Optional)</label>
+                    <input type="text" id="documentId" class="form-control" placeholder="Auto-generated if empty">
+                </div>
+                <div class="form-group">
+                    <label for="dataValue">Document Data (JSON format)</label>
+                    <textarea id="dataValue" class="form-control" placeholder='{"field": "value"}' required></textarea>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-success" style="width: 100%;">Save Document</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Firebase Database Management System &copy; 2024 | Secure Access</p>
+    </div>
+
+    <script type="module">
+        import { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
+
+        // DOM Elements
+        const loginModal = document.getElementById('loginModal');
+        const loginForm = document.getElementById('loginForm');
+        const appContainer = document.getElementById('appContainer');
+        const collectionList = document.getElementById('collectionList');
+        const dataDisplay = document.getElementById('dataDisplay');
+        const selectedTitle = document.getElementById('selectedTitle');
+        const editDataBtn = document.getElementById('editDataBtn');
+        const deleteDataBtn = document.getElementById('deleteDataBtn');
+        const addDataBtn = document.getElementById('addDataBtn');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const dataModal = document.getElementById('dataModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const dataForm = document.getElementById('dataForm');
+        const collectionName = document.getElementById('collectionName');
+        const documentId = document.getElementById('documentId');
+        const dataValue = document.getElementById('dataValue');
+
+        let db = null;
+        let selectedCollection = null;
+        let selectedDocId = null;
+        
+        const collections = ['forum_posts', 'notices', 'posters', 'student_queries', 'videos'];
+        const validEmail = "theworldofcybersecurity@gmail.com";
+        const validPassword = "9955188086faiz";
+
+        function showMessage(message, type) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${type}`;
+            msgDiv.textContent = message;
+            msgDiv.style.position = 'fixed';
+            msgDiv.style.top = '20px';
+            msgDiv.style.left = '50%';
+            msgDiv.style.transform = 'translateX(-50%)';
+            msgDiv.style.zIndex = '1001';
+            msgDiv.style.minWidth = '300px';
+            document.body.appendChild(msgDiv);
+            setTimeout(() => msgDiv.remove(), 3000);
+        }
+
+        function checkLogin() {
+            if (sessionStorage.getItem('isLoggedIn') === 'true') {
+                loginModal.style.display = 'none';
+                appContainer.style.display = 'block';
+                initApp();
+            } else {
+                loginModal.style.display = 'flex';
+                appContainer.style.display = 'none';
+            }
+        }
+
+        async function initApp() {
+            db = window.firestoreDB;
+            await loadCollections();
+        }
+
+        async function loadCollections() {
+            collectionList.innerHTML = '<li>Loading collections...</li>';
+            
+            let html = '';
+            for (const coll of collections) {
+                try {
+                    const snapshot = await getDocs(collection(db, coll));
+                    const count = snapshot.size;
+                    html += `
+                        <li onclick="selectCollection('${coll}')">
+                            ${coll}
+                            <span class="doc-count">${count}</span>
+                        </li>
+                    `;
+                } catch (e) {
+                    html += `<li onclick="selectCollection('${coll}')">${coll} <span style="color:#999;">(0)</span></li>`;
+                }
+            }
+            collectionList.innerHTML = html;
+        }
+
+        window.selectCollection = async function(coll) {
+            // Remove active class from all
+            document.querySelectorAll('.data-list li').forEach(li => li.classList.remove('active'));
+            event.target.closest('li').classList.add('active');
+            
+            selectedCollection = coll;
+            selectedTitle.textContent = `Collection: ${coll}`;
+            
+            const snapshot = await getDocs(collection(db, coll));
+            
+            if (snapshot.empty) {
+                dataDisplay.innerHTML = '<div class="welcome-screen"><h3>No documents found</h3><p>Click "Add New Data" to create one.</p></div>';
+                editDataBtn.style.display = 'none';
+                deleteDataBtn.style.display = 'none';
+                return;
+            }
+            
+            let html = '';
+            snapshot.forEach(doc => {
+                html += `
+                    <div class="data-item" data-id="${doc.id}">
+                        <div class="data-key">Document ID: ${doc.id}</div>
+                        <div class="data-value">${JSON.stringify(doc.data(), null, 2)}</div>
+                        <div style="margin-top: 10px; display: flex; gap: 10px;">
+                            <button class="btn btn-primary" onclick="editDocument('${coll}', '${doc.id}')">Edit</button>
+                            <button class="btn btn-danger" onclick="deleteDocument('${coll}', '${doc.id}')">Delete</button>
+                        </div>
+                    </div>
+                `;
+            });
+            dataDisplay.innerHTML = html;
+        };
+
+        window.editDocument = async function(coll, id) {
+            const docRef = doc(db, coll, id);
+            const docSnap = await getDoc(docRef);
+            
+            modalTitle.textContent = 'Edit Document';
+            collectionName.value = coll;
+            collectionName.disabled = true;
+            documentId.value = id;
+            documentId.disabled = true;
+            dataValue.value = JSON.stringify(docSnap.data(), null, 2);
+            dataModal.style.display = 'flex';
+        };
+
+        window.deleteDocument = async function(coll, id) {
+            if (!confirm('Delete this document?')) return;
+            await deleteDoc(doc(db, coll, id));
+            showMessage('Document deleted', 'success');
+            selectCollection(coll);
+            loadCollections();
+        };
+
+        addDataBtn.addEventListener('click', () => {
+            modalTitle.textContent = 'Add New Document';
+            collectionName.value = '';
+            collectionName.disabled = false;
+            documentId.value = '';
+            documentId.disabled = false;
+            dataValue.value = '';
+            dataModal.style.display = 'flex';
+        });
+
+        refreshBtn.addEventListener('click', async () => {
+            await loadCollections();
+            if (selectedCollection) selectCollection(selectedCollection);
+            showMessage('Data refreshed', 'success');
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            dataModal.style.display = 'none';
+        });
+
+        dataForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            try {
+                const data = JSON.parse(dataValue.value);
+                let docRef;
+                
+                if (documentId.value) {
+                    docRef = doc(db, collectionName.value, documentId.value);
+                } else {
+                    docRef = doc(collection(db, collectionName.value));
+                }
+                
+                await setDoc(docRef, data);
+                dataModal.style.display = 'none';
+                showMessage('Document saved!', 'success');
+                await loadCollections();
+                if (selectedCollection === collectionName.value) {
+                    selectCollection(collectionName.value);
+                }
+            } catch (err) {
+                showMessage('Invalid JSON: ' + err.message, 'error');
+            }
+        });
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (email === validEmail && password === validPassword) {
+                sessionStorage.setItem('isLoggedIn', 'true');
+                loginModal.style.display = 'none';
+                appContainer.style.display = 'block';
+                initApp();
+            } else {
+                showMessage('Invalid credentials', 'error');
+            }
+        });
+
+        logoutBtn.addEventListener('click', () => {
+            sessionStorage.removeItem('isLoggedIn');
+            appContainer.style.display = 'none';
+            loginModal.style.display = 'flex';
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+        });
+
+        window.addEventListener('click', (e) => {
+            if (e.target === dataModal) dataModal.style.display = 'none';
+        });
+
+        checkLogin();
+    </script>
+</body>
+</html>
